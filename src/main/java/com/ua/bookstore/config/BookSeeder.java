@@ -4,11 +4,13 @@ import com.ua.bookstore.domain.Book;
 import com.ua.bookstore.repository.BookRepository;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
 @Component
+@Profile("inmemory")
 public class BookSeeder implements ApplicationRunner {
 
     private final BookRepository repository;

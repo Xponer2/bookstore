@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-books
+      author: xponer
+      changes:
+        - createTable:
+            tableName: books
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints: { primaryKey: true, nullable: false }
+              - column:
+                  name: title
+                  type: varchar(255)
+                  constraints: { nullable: false }
+              - column:
+                  name: author
+                  type: varchar(255)
+                  constraints: { nullable: false }
+              - column:
+                  name: price
+                  type: numeric(10, 2)
+                  constraints: { nullable: false }
+              - column:
+                  name: publish_year
+                  type: integer
+              - column:
+                  name: cover_url
+                  type: varchar(255)
+              - column:
+                  name: description
+                  type: varchar(1000)
+              - column:
+                  name: genre
+                  type: varchar(100)

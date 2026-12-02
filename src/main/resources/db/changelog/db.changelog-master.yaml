@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001-create-books.yaml
+  - include:
+      file: db/changelog/changes/002-seed-books.yaml
+  - include:
+      file: db/changelog/changes/003-seed-more-books.yaml
+  - include:
+      file: db/changelog/changes/004-classic-books-view-and-genre-function.yaml
+  - include:
+      file: db/changelog/changes/005-books-full-text-search.yaml

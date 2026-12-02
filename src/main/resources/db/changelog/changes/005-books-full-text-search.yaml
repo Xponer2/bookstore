@@ -1,0 +1,28 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-books-full-text-search
+      author: xponer
+      changes:
+        - sql: { sql: "ALTER TABLE books ADD COLUMN search_vector tsvector" }
+        - sql:
+            sql: >-
+              UPDATE books
+              SET search_vector = to_tsvector('simple',
+                  coalesce(title, '') || ' ' || coalesce(author, '') || ' ' || coalesce(description, ''))
+        - sql:
+            sql: "CREATE INDEX idx_books_search_vector ON books USING GIN (search_vector)"
+        - sql:
+            splitStatements: false
+            sql: >-
+              CREATE OR REPLACE FUNCTION books_search_vector_update() RETURNS trigger AS $$
+              BEGIN
+                NEW.search_vector := to_tsvector('simple',
+                    coalesce(NEW.title, '') || ' ' || coalesce(NEW.author, '') || ' ' || coalesce(NEW.description, ''));
+                RETURN NEW;
+              END;
+              $$ LANGUAGE plpgsql;
+        - sql:
+            sql: >-
+              CREATE TRIGGER trg_books_search_vector
+              BEFORE INSERT OR UPDATE OF title, author, description ON books
+              FOR EACH ROW EXECUTE FUNCTION books_search_vector_update()

@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-classic-books-view
+      author: xponer
+      changes:
+        - createView:
+            viewName: classic_books
+            replaceIfExists: true
+            selectQuery: >-
+              SELECT id, title, author, price, publish_year, cover_url, description, genre
+              FROM books
+              WHERE publish_year < 1950
+  - changeSet:
+      id: 004-count-books-by-genre-function
+      author: xponer
+      changes:
+        - sql:
+            splitStatements: false
+            sql: >-
+              CREATE OR REPLACE FUNCTION count_books_by_genre(p_genre varchar) RETURNS integer AS $$
+                SELECT count(*)::integer FROM books WHERE lower(genre) = lower(p_genre);
+              $$ LANGUAGE sql STABLE;

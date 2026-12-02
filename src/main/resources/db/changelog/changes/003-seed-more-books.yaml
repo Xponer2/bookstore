@@ -1,0 +1,41 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-seed-more-books
+      author: xponer
+      comment: "Другий changeSet — ще 3 книги (gz22, крок 7)"
+      changes:
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 21}
+              - column: {name: title, value: "Хіба ревуть воли, як ясла повні?"}
+              - column: {name: author, value: "Панас Мирний"}
+              - column: {name: price, valueNumeric: 230.00}
+              - column: {name: publish_year, valueNumeric: 1880}
+              - column: {name: cover_url, value: "/covers/khiba-revut-voly.jpg"}
+              - column: {name: description, value: "Соціально-психологічний роман про долю Чіпки."}
+              - column: {name: genre, value: "Роман"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 22}
+              - column: {name: title, value: "Амадока"}
+              - column: {name: author, value: "Софія Андрухович"}
+              - column: {name: price, valueNumeric: 480.00}
+              - column: {name: publish_year, valueNumeric: 2020}
+              - column: {name: cover_url, value: "/covers/amadoka.jpg"}
+              - column: {name: description, value: "Роман про пам'ять і втрачене минуле."}
+              - column: {name: genre, value: "Сучасна проза"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 23}
+              - column: {name: title, value: "Доця"}
+              - column: {name: author, value: "Тамара Горіха Зерня"}
+              - column: {name: price, valueNumeric: 360.00}
+              - column: {name: publish_year, valueNumeric: 2019}
+              - column: {name: cover_url, value: "/covers/dotsia.jpg"}
+              - column: {name: description, value: "Роман про війну на Донбасі 2014 року."}
+              - column: {name: genre, value: "Сучасна проза"}
+        - sql:
+            sql: "ALTER TABLE books ALTER COLUMN id RESTART WITH 24"

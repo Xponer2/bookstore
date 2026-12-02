@@ -3,10 +3,15 @@ package com.ua.bookstore.service;
 import com.ua.bookstore.domain.Book;
 import com.ua.bookstore.exception.BookNotFoundException;
 import com.ua.bookstore.repository.BookRepository;
+import com.ua.bookstore.repository.mongo.CommentRepository;
 import com.ua.bookstore.service.mapper.BookMapper;
 import com.ua.bookstore.web.dto.BookCardDto;
 import com.ua.bookstore.web.dto.BookDetailDto;
 import com.ua.bookstore.web.dto.BookRequest;
+import com.ua.bookstore.web.dto.GenreStatsDto;
+import com.ua.bookstore.web.dto.PageDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,10 +21,12 @@ public class BookServiceImpl implements BookService {
 
     private final BookRepository repository;
     private final BookMapper mapper;
+    private final CommentRepository comments;
 
-    public BookServiceImpl(BookRepository repository, BookMapper mapper) {
+    public BookServiceImpl(BookRepository repository, BookMapper mapper, CommentRepository comments) {
         this.repository = repository;
         this.mapper = mapper;
+        this.comments = comments;
     }
 
     @Override
@@ -27,9 +34,14 @@ public class BookServiceImpl implements BookService {
         List<Book> books = (genre == null || genre.isBlank())
                 ? repository.findAll()
                 : repository.findByGenre(genre);
-        return books.stream()
-                .map(mapper::toCard)
-                .toList();
+        return toCards(books);
+    }
+
+    @Override
+    public PageDto<BookCardDto> findPage(Pageable pageable) {
+        Page<Book> page = repository.findAll(pageable);
+        return new PageDto<>(toCards(page.getContent()), page.getNumber(), page.getSize(),
+                page.getTotalElements(), page.getTotalPages());
     }
 
     @Override
@@ -60,5 +72,30 @@ public class BookServiceImpl implements BookService {
         if (!repository.deleteById(id)) {
             throw new BookNotFoundException(id);
         }
+        comments.deleteByBookId(id);
+    }
+
+    @Override
+    public List<BookCardDto> findClassics() {
+        return toCards(repository.findClassics());
+    }
+
+    @Override
+    public GenreStatsDto genreStats(String genre) {
+        return new GenreStatsDto(genre, repository.countByGenre(genre));
+    }
+
+    @Override
+    public List<BookCardDto> search(String query) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        return toCards(repository.search(query.trim()));
+    }
+
+    private List<BookCardDto> toCards(List<Book> books) {
+        return books.stream()
+                .map(mapper::toCard)
+                .toList();
     }
 }

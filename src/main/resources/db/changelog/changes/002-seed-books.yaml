@@ -1,0 +1,228 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-seed-books
+      author: xponer
+      comment: "Початковий датасет — 20 книг"
+      changes:
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 1}
+              - column: {name: title, value: "Кобзар"}
+              - column: {name: author, value: "Тарас Шевченко"}
+              - column: {name: price, valueNumeric: 250.00}
+              - column: {name: publish_year, valueNumeric: 1840}
+              - column: {name: cover_url, value: "/covers/kobzar.jpg"}
+              - column: {name: description, value: "Перша збірка поетичних творів Шевченка."}
+              - column: {name: genre, value: "Поезія"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 2}
+              - column: {name: title, value: "Лісова пісня"}
+              - column: {name: author, value: "Леся Українка"}
+              - column: {name: price, valueNumeric: 180.00}
+              - column: {name: publish_year, valueNumeric: 1911}
+              - column: {name: cover_url, value: "/covers/lisova-pisnia.jpg"}
+              - column: {name: description, value: "Драма-феєрія про кохання Мавки і Лукаша."}
+              - column: {name: genre, value: "Драма"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 3}
+              - column: {name: title, value: "Захар Беркут"}
+              - column: {name: author, value: "Іван Франко"}
+              - column: {name: price, valueNumeric: 210.00}
+              - column: {name: publish_year, valueNumeric: 1883}
+              - column: {name: cover_url, value: "/covers/zakhar-berkut.jpg"}
+              - column: {name: description, value: "Історична повість про боротьбу громади Тухлі з монголами."}
+              - column: {name: genre, value: "Історична проза"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 4}
+              - column: {name: title, value: "Тигролови"}
+              - column: {name: author, value: "Іван Багряний"}
+              - column: {name: price, valueNumeric: 320.00}
+              - column: {name: publish_year, valueNumeric: 1944}
+              - column: {name: cover_url, value: "/covers/tyhrolovy.jpg"}
+              - column: {name: description, value: "Пригодницький роман про втечу з ешелону на Далекому Сході."}
+              - column: {name: genre, value: "Пригоди"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 5}
+              - column: {name: title, value: "Інтернат"}
+              - column: {name: author, value: "Сергій Жадан"}
+              - column: {name: price, valueNumeric: 350.00}
+              - column: {name: publish_year, valueNumeric: 2017}
+              - column: {name: cover_url, value: "/covers/internat.jpg"}
+              - column: {name: description, value: "Роман про три дні на війні на Донбасі."}
+              - column: {name: genre, value: "Сучасна проза"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 6}
+              - column: {name: title, value: "Тіні забутих предків"}
+              - column: {name: author, value: "Михайло Коцюбинський"}
+              - column: {name: price, valueNumeric: 190.00}
+              - column: {name: publish_year, valueNumeric: 1911}
+              - column: {name: cover_url, value: "/covers/tini.jpg"}
+              - column: {name: description, value: "Повість про кохання Івана і Марічки в Карпатах."}
+              - column: {name: genre, value: "Повість"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 7}
+              - column: {name: title, value: "Місто"}
+              - column: {name: author, value: "Валер'ян Підмогильний"}
+              - column: {name: price, valueNumeric: 270.00}
+              - column: {name: publish_year, valueNumeric: 1928}
+              - column: {name: cover_url, value: "/covers/misto.jpg"}
+              - column: {name: description, value: "Перший український урбаністичний роман."}
+              - column: {name: genre, value: "Роман"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 8}
+              - column: {name: title, value: "Вершники"}
+              - column: {name: author, value: "Юрій Яновський"}
+              - column: {name: price, valueNumeric: 230.00}
+              - column: {name: publish_year, valueNumeric: 1935}
+              - column: {name: cover_url, value: "/covers/vershnyky.jpg"}
+              - column: {name: description, value: "Роман у новелах про громадянську війну."}
+              - column: {name: genre, value: "Роман"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 9}
+              - column: {name: title, value: "Сад Гетсиманський"}
+              - column: {name: author, value: "Іван Багряний"}
+              - column: {name: price, valueNumeric: 340.00}
+              - column: {name: publish_year, valueNumeric: 1950}
+              - column: {name: cover_url, value: "/covers/sad-hetsymanskyi.jpg"}
+              - column: {name: description, value: "Автобіографічний роман про в'язниці НКВС."}
+              - column: {name: genre, value: "Роман"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 10}
+              - column: {name: title, value: "Маруся Чурай"}
+              - column: {name: author, value: "Ліна Костенко"}
+              - column: {name: price, valueNumeric: 260.00}
+              - column: {name: publish_year, valueNumeric: 1979}
+              - column: {name: cover_url, value: "/covers/marusia-churai.jpg"}
+              - column: {name: description, value: "Історичний роман у віршах."}
+              - column: {name: genre, value: "Поезія"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 11}
+              - column: {name: title, value: "Записки українського самашедшого"}
+              - column: {name: author, value: "Ліна Костенко"}
+              - column: {name: price, valueNumeric: 300.00}
+              - column: {name: publish_year, valueNumeric: 2010}
+              - column: {name: cover_url, value: "/covers/zapysky.jpg"}
+              - column: {name: description, value: "Роман-щоденник програміста."}
+              - column: {name: genre, value: "Сучасна проза"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 12}
+              - column: {name: title, value: "Музей покинутих секретів"}
+              - column: {name: author, value: "Оксана Забужко"}
+              - column: {name: price, valueNumeric: 420.00}
+              - column: {name: publish_year, valueNumeric: 2009}
+              - column: {name: cover_url, value: "/covers/muzei.jpg"}
+              - column: {name: description, value: "Сімейна сага на тлі історії XX століття."}
+              - column: {name: genre, value: "Сучасна проза"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 13}
+              - column: {name: title, value: "Ворошиловград"}
+              - column: {name: author, value: "Сергій Жадан"}
+              - column: {name: price, valueNumeric: 310.00}
+              - column: {name: publish_year, valueNumeric: 2010}
+              - column: {name: cover_url, value: "/covers/voroshylovhrad.jpg"}
+              - column: {name: description, value: "Роман про повернення додому на схід України."}
+              - column: {name: genre, value: "Сучасна проза"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 14}
+              - column: {name: title, value: "Фелікс Австрія"}
+              - column: {name: author, value: "Софія Андрухович"}
+              - column: {name: price, valueNumeric: 290.00}
+              - column: {name: publish_year, valueNumeric: 2014}
+              - column: {name: cover_url, value: "/covers/feliks-avstriia.jpg"}
+              - column: {name: description, value: "Роман про Станіславів початку XX століття."}
+              - column: {name: genre, value: "Історична проза"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 15}
+              - column: {name: title, value: "Солодка Даруся"}
+              - column: {name: author, value: "Марія Матіос"}
+              - column: {name: price, valueNumeric: 240.00}
+              - column: {name: publish_year, valueNumeric: 2004}
+              - column: {name: cover_url, value: "/covers/solodka-darusia.jpg"}
+              - column: {name: description, value: "Драма на три життя буковинського села."}
+              - column: {name: genre, value: "Роман"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 16}
+              - column: {name: title, value: "Чорний ворон"}
+              - column: {name: author, value: "Василь Шкляр"}
+              - column: {name: price, valueNumeric: 330.00}
+              - column: {name: publish_year, valueNumeric: 2009}
+              - column: {name: cover_url, value: "/covers/chornyi-voron.jpg"}
+              - column: {name: description, value: "Роман про повстанців Холодного Яру."}
+              - column: {name: genre, value: "Історична проза"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 17}
+              - column: {name: title, value: "Intermezzo"}
+              - column: {name: author, value: "Михайло Коцюбинський"}
+              - column: {name: price, valueNumeric: 120.00}
+              - column: {name: publish_year, valueNumeric: 1908}
+              - column: {name: cover_url, value: "/covers/intermezzo.jpg"}
+              - column: {name: description, value: "Імпресіоністична новела про втечу від втоми."}
+              - column: {name: genre, value: "Новела"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 18}
+              - column: {name: title, value: "Земля"}
+              - column: {name: author, value: "Ольга Кобилянська"}
+              - column: {name: price, valueNumeric: 220.00}
+              - column: {name: publish_year, valueNumeric: 1902}
+              - column: {name: cover_url, value: "/covers/zemlia.jpg"}
+              - column: {name: description, value: "Повість про братовбивство через землю."}
+              - column: {name: genre, value: "Повість"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 19}
+              - column: {name: title, value: "Майстер корабля"}
+              - column: {name: author, value: "Юрій Яновський"}
+              - column: {name: price, valueNumeric: 200.00}
+              - column: {name: publish_year, valueNumeric: 1928}
+              - column: {name: cover_url, value: "/covers/maister-korablia.jpg"}
+              - column: {name: description, value: "Роман про кіно та море в Одесі 1920-х."}
+              - column: {name: genre, value: "Роман"}
+        - insert:
+            tableName: books
+            columns:
+              - column: {name: id, valueNumeric: 20}
+              - column: {name: title, value: "Кайдашева сім'я"}
+              - column: {name: author, value: "Іван Нечуй-Левицький"}
+              - column: {name: price, valueNumeric: 170.00}
+              - column: {name: publish_year, valueNumeric: 1879}
+              - column: {name: cover_url, value: "/covers/kaidasheva-simia.jpg"}
+              - column: {name: description, value: "Сатирична повість про сварки в родині Кайдашів."}
+              - column: {name: genre, value: "Повість"}
+        - sql:
+            sql: "ALTER TABLE books ALTER COLUMN id RESTART WITH 21"
