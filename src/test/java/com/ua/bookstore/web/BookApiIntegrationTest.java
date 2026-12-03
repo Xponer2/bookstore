@@ -114,6 +114,21 @@ class BookApiIntegrationTest {
     }
 
     @Test
+    void search_goesThroughAllLayers() throws Exception {
+        repository.save(new Book(null, "Тигролови", "Іван Багряний", new BigDecimal("320.00"), 1944,
+                null, "Пригоди в тайзі", "Пригоди"));
+
+        mockMvc.perform(get("/api/books/search").param("q", "багряний"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].title").value("Тигролови"));
+
+        mockMvc.perform(get("/api/books/search").param("q", "немаєтакогослова"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void createReadUpdateDelete_againstPostgres() throws Exception {
         String body = """
                 {"title":"Тестова книга","author":"Тест Автор","price":111.50,"year":2026,

@@ -8,6 +8,7 @@
 | pz13 | ✅ |
 | pz15 | ✅ |
 | pz23 | ✅ |
+| pz25 | ✅ |
 
 
 
@@ -72,19 +73,23 @@ docker compose up -d      # PostgreSQL (порт 5433) і MongoDB (порт 2701
 - `BookControllerTest`: усі ендпоінти книг, коди 200/201/204/400/404 і тіло помилки.
 - `CommentControllerTest`: 201, 400 на оцінку поза 1..5, 404 для книги і для коментаря.
 
-Інтеграційні (Testcontainers: `postgres:16-alpine` і `mongo:7`):
+Репозиторій (`@DataJpaTest` проти справжнього `postgres:16-alpine`, докладніше нижче в розділі ПЗ 2.5):
 
+- `BookRepositoryDataJpaTest`: збереження, фільтр за жанром, дві сторінки з 25 книг, сортування,
+  видалення, VIEW, функція, пошук за словом (а не шматком слова), кілька слів звужують результат,
+  ранжування, тригер оновлює пошуковий вектор.
+
+Інтеграційні (`@SpringBootTest`, увесь застосунок, Testcontainers: `postgres:16-alpine` і `mongo:7`):
+
+- `BookstoreApplicationTests`: контекст піднімається, `BookRepository` реалізує JPA-адаптер.
 - `LiquibaseMigrationIntegrationTest`: усі changeSet'и застосовані, є VIEW, функція, колонка
   `search_vector`, GIN-індекс і тригер.
-- `BookRepositoryIntegrationTest`: збереження, фільтр, сторінка з сортуванням, VIEW, функція.
-- `BookFullTextSearchIntegrationTest`: пошук за словом, кілька слів звужують результат, ранжування,
-  тригер оновлює пошуковий вектор, ендпоінт `/search`.
-- `BookApiIntegrationTest`: дві різні сторінки, сортування, CRUD через HTTP.
+- `BookApiIntegrationTest`: дві різні сторінки, сортування, фільтр, пошук через усі шари, CRUD через HTTP.
 - `CommentApiIntegrationTest`: CRUD коментарів, 404, 400, коментарі різних книг не змішуються,
   видалення книги видаляє її коментарі з Mongo.
 
-Кожен інтеграційний тест перед запуском очищає `books` (`TRUNCATE ... RESTART IDENTITY`) і колекцію
-`comments`, а потім сам створює потрібні дані. Від стартових даних з міграцій тести не залежать.
+Інтеграційні тести перед кожним тестом очищають `books` (`TRUNCATE ... RESTART IDENTITY`) і колекцію
+`comments`, а потім самі створюють потрібні дані. Від стартових даних з міграцій тести не залежать.
 
 Що не покрито і чому:
 
@@ -176,6 +181,75 @@ ORDER BY ts_rank(search_vector, plainto_tsquery('simple', :q)) DESC, id
 
 Запит проходить через усі шари: `BookController` → `BookService` → `BookRepository` → `BookJpaRepository`.
 Колонки `search_vector` у сутності немає, вона потрібна тільки базі.
+
+## Тести репозиторію і N+1 (ПЗ 2.5)
+
+Пагінація, сортування, фільтр за жанром і повнотекстовий пошук описані вище. Тут про тести
+репозиторію і проблему N+1.
+
+### `@DataJpaTest`
+
+`BookRepositoryDataJpaTest` перевіряє запити до бази, не піднімаючи весь застосунок:
+
+```java
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Testcontainers
+@Import(JpaBookRepositoryAdapter.class)
+class BookRepositoryDataJpaTest {
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
+```
+
+- `@DataJpaTest` піднімає тільки JPA-частину: `DataSource`, Hibernate, Liquibase, сутності і
+  Spring Data-репозиторії. Контролерів, сервісів і Mongo в цьому тесті немає, тому він швидший.
+- За замовчуванням `@DataJpaTest` підміняє базу на вбудовану в пам'ять (наприклад, H2). Нам це не підходить:
+  VIEW, функція, `tsvector`, GIN і тригер є тільки в PostgreSQL. `replace = NONE` вимикає підміну,
+  і тест працює з Postgres у контейнері. `@ServiceConnection` сам передає Spring адресу контейнера.
+- `JpaBookRepositoryAdapter` позначений просто `@Repository`, це не Spring Data-інтерфейс, тому
+  `@DataJpaTest` сам його не створює. Його підключає `@Import`, і тест іде через наш інтерфейс
+  `BookRepository`: адаптер → `BookJpaRepository` → Postgres.
+- Схему створює Liquibase, як і в звичайному запуску (`ddl-auto: validate`).
+
+Тест автономний. Кожен тест `@DataJpaTest` іде в транзакції, яку Spring наприкінці відкочує. На
+початку тесту `DELETE FROM Book` прибирає стартові книги з міграцій, тест сам додає свої книги і
+перевіряє тільки їх. Після відкату база знову така, як після міграцій, тож тести не впливають один
+на одного. Конкретних `id` тести не чекають.
+
+`TestEntityManager.flush()` у тестах відправляє INSERT/UPDATE у базу одразу. Так тригер точно
+перерахує `search_vector` до пошуку, і тест не залежить від того, коли Hibernate сам вирішить
+записати зміни.
+
+### N+1
+
+N+1 виникає, коли в сутності є лінивий зв'язок (наприклад, `@ManyToOne Author author`). Один
+запит дістає список книг, а потім маппер для кожної книги читає `book.getAuthor().getName()`, і
+Hibernate робить ще по одному `SELECT ... FROM authors WHERE id = ?`. Для сторінки з 20 книг
+виходить 1 + 20 запитів.
+
+У нас N+1 немає: `Book` не має зв'язків з іншими сутностями, автор зберігається рядком у колонці
+`author`, а коментарі лежать у MongoDB і читаються окремим запитом тільки для однієї книги. Це видно
+в лозі SQL (`@DataJpaTest` вмикає `show-sql`). На сторінку йде два запити, хоч би скільки книг було
+на сторінці:
+
+```
+select b1_0.id,b1_0.author,...,b1_0.publish_year from books b1_0 order by b1_0.id offset ? rows fetch first ? rows only
+select count(b1_0.id) from books b1_0
+```
+
+Другий запит рахує `totalElements` для `Page`.
+
+Якби автор став окремою сутністю, N+1 прибирався б так: зв'язок завантажується одним запитом з
+`JOIN` разом зі списком.
+
+```java
+@EntityGraph(attributePaths = {"author"})
+Page<Book> findAll(Pageable pageable);
+```
+
+Або те саме явно в JPQL: `SELECT b FROM Book b JOIN FETCH b.author`.
 
 ## Коментарі в MongoDB (gz24)
 

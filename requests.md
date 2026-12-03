@@ -61,6 +61,15 @@ curl "http://localhost:8080/api/books?genre=Поезія"
 curl "http://localhost:8080/api/books?genre=%D0%9F%D0%BE%D0%B5%D0%B7%D1%96%D1%8F"
 ```
 
+```json
+[
+  { "id": 1, "title": "Кобзар", "author": "Тарас Шевченко", "price": 250.00, "coverUrl": "/covers/kobzar.jpg" },
+  { "id": 10, "title": "Маруся Чурай", "author": "Ліна Костенко", "price": 260.00, "coverUrl": "/covers/marusia-churai.jpg" }
+]
+```
+
+Регістр не важливий: `?genre=поезія` дає те саме.
+
 # Сторінки
 
 `page` з 0, `size` за замовчуванням 10, `sort=поле,asc|desc` (за замовчуванням `id,asc`).
