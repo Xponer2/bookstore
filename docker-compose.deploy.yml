@@ -1,0 +1,58 @@
+# Стек для розгортання з конвеєра: застосунок + PostgreSQL + MongoDB.
+# Для локальної розробки й далі використовуйте docker-compose.yml.
+# Значення ${...} беруться з середовища завдання deploy (змінні .gitlab-ci.yml і GitLab CI/CD).
+services:
+  app:
+    image: ${IMAGE_PREFIX}/app:${APP_VERSION}
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bookstore
+      SPRING_DATASOURCE_USERNAME: bookstore
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/bookstore
+      JAVA_TOOL_OPTIONS: "-Xmx256m"   # VM спільна, Java не повинна займати всю пам'ять
+    ports:
+      - "127.0.0.1:${APP_PORT:?APP_PORT is not set}:8080"   # лише localhost: http://localhost:18080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      # Застосунок здоровий, коли відповідає список книг (тобто працює і з'єднання з PostgreSQL)
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/books"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bookstore
+      POSTGRES_USER: bookstore
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bookstore -d bookstore"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    command: ["--wiredTigerCacheSizeGB", "0.25"]   # інакше Mongo забирає половину пам'яті VM під кеш
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  mongodata:

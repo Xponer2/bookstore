@@ -1,0 +1,83 @@
+# .gitlab-ci.yml
+stages:
+  - test
+  - build
+  - deploy
+
+# Усі завдання виконує ваш runner (Docker Desktop на ПК, тег bookstore-pc)
+default:
+  tags:
+    - bookstore-pc
+
+variables:
+  # Образ кладеться в реєстр цього ж проєкту
+  IMAGE_PREFIX: "$CI_REGISTRY_IMAGE"
+  # Без цього реєстр відхиляє образи з метаданими збирача (помилка "blob unknown")
+  BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
+
+test:
+  stage: test
+  image: maven:3.9-eclipse-temurin-21
+  variables:
+    MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository -Xmx384m"
+  cache:
+    key: "maven"
+    paths:
+      - .m2/repository
+  script:
+    # Модульні тести (сервіси, мапери, контролери). Інтеграційні тести піднімають
+    # PostgreSQL і MongoDB через Testcontainers, у конвеєрі на спільній VM їх не запускаємо
+    - mvn -B test -Dtest='*ServiceImplTest,*MapperTest,*ControllerTest'
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ROLLBACK_SHA == null'
+
+build:
+  stage: build
+  image: docker:27
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    # Тег образу: перші 8 символів хеша коміту
+    - docker build -t "$IMAGE_PREFIX/app:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$IMAGE_PREFIX/app:$CI_COMMIT_SHORT_SHA"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ROLLBACK_SHA == null'
+
+# Шаблон розгортання (крапка = приховане завдання, саме не запускається)
+.deploy:
+  stage: deploy
+  image: docker:27
+  resource_group: production
+  environment:
+    name: production
+  variables:
+    COMPOSE_FILE: docker-compose.deploy.yml
+    COMPOSE_PROJECT_NAME: "bookstore-prod"
+    APP_PORT: "18080"
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - export APP_VERSION="$DEPLOY_TAG"
+    - docker compose pull
+    # --wait чекає, поки всі контейнери стануть healthy; якщо ні, завдання падає
+    - docker compose up -d --no-build --wait --wait-timeout 240
+    - docker compose ps
+    # Перевірка, що працює саме та версія, яку розгортали
+    - RUNNING=$(docker compose ps app --format '{{.Image}}')
+    - echo "Працює образ $RUNNING"
+    - test "$RUNNING" = "$IMAGE_PREFIX/app:$DEPLOY_TAG"
+    # Застосунок відповідає: перші дві книги з бази
+    - docker compose exec -T app wget -qO- "http://127.0.0.1:8080/api/books/page?size=2"
+
+deploy:
+  extends: .deploy
+  variables:
+    DEPLOY_TAG: "$CI_COMMIT_SHORT_SHA"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ROLLBACK_SHA == null'
+      when: manual
+
+rollback:
+  extends: .deploy
+  variables:
+    DEPLOY_TAG: "$ROLLBACK_SHA"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $ROLLBACK_SHA'
