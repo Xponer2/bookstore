@@ -13,4 +13,7 @@ public interface CommentRepository extends MongoRepository<Comment, String> {
     Optional<Comment> findByIdAndBookId(String id, Long bookId);
 
     void deleteByBookId(Long bookId);
+
+    /** Запит за вкладеним полем: { bookId: ?, "replies.author": ? }. */
+    List<Comment> findByBookIdAndRepliesAuthorOrderByCreatedAtDescIdDesc(Long bookId, String replyAuthor);
 }

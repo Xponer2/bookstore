@@ -1,17 +1,31 @@
 # Запуск
 
-```bash
-docker compose up -d          # PostgreSQL (5433) і MongoDB (27018)
-./mvnw spring-boot:run        # Liquibase створить таблицю, VIEW, функцію і стартові книги
+```powershell
+docker compose up -d                                    # PostgreSQL (5433) і MongoDB (27018)
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-21.0.10"    # потрібна Java 21
+.\mvnw.cmd spring-boot:run                              # Liquibase створить таблицю, VIEW, функцію і стартові книги
 ```
 
-У Windows PowerShell пишіть `curl.exe`. JSON передається з файлів у папці `requests`, а кирилицю в
-адресі краще передавати закодованою (або відкрити адресу в браузері).
+Або запустіть `BookstoreApplication` в IntelliJ.
+
+# Перед запитами (Windows PowerShell)
+
+- Пишіть `curl.exe`, а не `curl`: у PowerShell 5.1 `curl` це псевдонім `Invoke-WebRequest`, він показує таблицю
+  замість JSON і ламає кирилицю у відповіді.
+- Щоб кирилиця у відповіді показувалась правильно, один раз на сесію терміналу:
+
+```powershell
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+```
+
+- Кирилицю в адресі не пишемо як є: curl не кодує URL, і Tomcat відповідає `400` HTML-сторінкою ще до Spring.
+  Параметри з кирилицею передаємо через `-G --data-urlencode "назва=значення"`, curl закодує їх сам.
+- Тіла `POST`/`PUT` лежать у файлах `requests/*.json` (`--data-binary @файл`), щоб не екранувати лапки в PowerShell.
 
 # Список книг
 
-```bash
-curl http://localhost:8080/api/books
+```powershell
+curl.exe http://localhost:8080/api/books
 ```
 
 ```json
@@ -23,8 +37,8 @@ curl http://localhost:8080/api/books
 
 # Одна книга
 
-```bash
-curl http://localhost:8080/api/books/1
+```powershell
+curl.exe http://localhost:8080/api/books/1
 ```
 
 ```json
@@ -42,8 +56,8 @@ curl http://localhost:8080/api/books/1
 
 # 404
 
-```bash
-curl -i http://localhost:8080/api/books/999
+```powershell
+curl.exe -i http://localhost:8080/api/books/999
 ```
 
 ```
@@ -55,10 +69,8 @@ Content-Type: application/json
 
 # Фільтр за жанром
 
-```bash
-curl "http://localhost:8080/api/books?genre=Поезія"
-# закодовано:
-curl "http://localhost:8080/api/books?genre=%D0%9F%D0%BE%D0%B5%D0%B7%D1%96%D1%8F"
+```powershell
+curl.exe -G --data-urlencode "genre=Поезія" http://localhost:8080/api/books
 ```
 
 ```json
@@ -68,7 +80,7 @@ curl "http://localhost:8080/api/books?genre=%D0%9F%D0%BE%D0%B5%D0%B7%D1%96%D1%8F
 ]
 ```
 
-Регістр не важливий: `?genre=поезія` дає те саме.
+Регістр не важливий: `genre=поезія` дає те саме.
 
 # Сторінки
 
@@ -76,8 +88,8 @@ curl "http://localhost:8080/api/books?genre=%D0%9F%D0%BE%D0%B5%D0%B7%D1%96%D1%8F
 
 Перша сторінка:
 
-```bash
-curl "http://localhost:8080/api/books/page?page=0&size=3"
+```powershell
+curl.exe "http://localhost:8080/api/books/page?page=0&size=3"
 ```
 
 ```json
@@ -96,8 +108,8 @@ curl "http://localhost:8080/api/books/page?page=0&size=3"
 
 Друга сторінка:
 
-```bash
-curl "http://localhost:8080/api/books/page?page=1&size=3"
+```powershell
+curl.exe "http://localhost:8080/api/books/page?page=1&size=3"
 ```
 
 ```json
@@ -116,14 +128,14 @@ curl "http://localhost:8080/api/books/page?page=1&size=3"
 
 З сортуванням за ціною:
 
-```bash
-curl "http://localhost:8080/api/books/page?size=2&sort=price,desc"
+```powershell
+curl.exe "http://localhost:8080/api/books/page?size=2&sort=price,desc"
 ```
 
 Неіснуюче поле сортування, 400:
 
-```bash
-curl -i "http://localhost:8080/api/books/page?sort=foo,asc"
+```powershell
+curl.exe -i "http://localhost:8080/api/books/page?sort=foo,asc"
 ```
 
 ```json
@@ -134,10 +146,8 @@ curl -i "http://localhost:8080/api/books/page?sort=foo,asc"
 
 Одне слово (шукає в назві, авторі й описі):
 
-```bash
-curl "http://localhost:8080/api/books/search?q=Донбасі"
-# закодовано:
-curl "http://localhost:8080/api/books/search?q=%D0%94%D0%BE%D0%BD%D0%B1%D0%B0%D1%81%D1%96"
+```powershell
+curl.exe -G --data-urlencode "q=Донбасі" http://localhost:8080/api/books/search
 ```
 
 ```json
@@ -149,10 +159,8 @@ curl "http://localhost:8080/api/books/search?q=%D0%94%D0%BE%D0%BD%D0%B1%D0%B0%D1
 
 Два слова звужують результат:
 
-```bash
-curl "http://localhost:8080/api/books/search?q=Донбасі 2014"
-# закодовано:
-curl "http://localhost:8080/api/books/search?q=%D0%94%D0%BE%D0%BD%D0%B1%D0%B0%D1%81%D1%96%202014"
+```powershell
+curl.exe -G --data-urlencode "q=Донбасі 2014" http://localhost:8080/api/books/search
 ```
 
 ```json
@@ -161,7 +169,7 @@ curl "http://localhost:8080/api/books/search?q=%D0%94%D0%BE%D0%BD%D0%B1%D0%B0%D1
 ]
 ```
 
-Шматок слова не знаходиться (це не `LIKE`): `?q=Кобз` повертає `[]`, а `?q=Кобзар` знаходить книгу.
+Шматок слова не знаходиться (це не `LIKE`): `q=Кобз` повертає `[]`, а `q=Кобзар` знаходить книгу.
 
 Без `q`, 400:
 
@@ -171,8 +179,8 @@ curl "http://localhost:8080/api/books/search?q=%D0%94%D0%BE%D0%BD%D0%B1%D0%B0%D1
 
 # Класика (VIEW classic_books)
 
-```bash
-curl http://localhost:8080/api/books/classics
+```powershell
+curl.exe http://localhost:8080/api/books/classics
 ```
 
 ```json
@@ -184,8 +192,8 @@ curl http://localhost:8080/api/books/classics
 
 # Кількість книг жанру (функція count_books_by_genre)
 
-```bash
-curl "http://localhost:8080/api/books/stats?genre=Поезія"
+```powershell
+curl.exe -G --data-urlencode "genre=Поезія" http://localhost:8080/api/books/stats
 ```
 
 ```json
@@ -194,18 +202,14 @@ curl "http://localhost:8080/api/books/stats?genre=Поезія"
 
 # Створити книгу, 201
 
-```bash
-curl -i -X POST http://localhost:8080/api/books \
-  -H "Content-Type: application/json" \
-  --data-binary @requests/new-book.json
+```powershell
+curl.exe -i -X POST http://localhost:8080/api/books -H "Content-Type: application/json" --data-binary "@requests/new-book.json"
 ```
 
 # Невалідне тіло, 400
 
-```bash
-curl -i -X POST http://localhost:8080/api/books \
-  -H "Content-Type: application/json" \
-  --data-binary @requests/invalid-book.json
+```powershell
+curl.exe -i -X POST http://localhost:8080/api/books -H "Content-Type: application/json" --data-binary "@requests/invalid-book.json"
 ```
 
 ```json
@@ -219,58 +223,52 @@ curl -i -X POST http://localhost:8080/api/books \
 
 # Оновити книгу, 200 (404, якщо такої немає)
 
-```bash
-curl -i -X PUT http://localhost:8080/api/books/1 \
-  -H "Content-Type: application/json" \
-  --data-binary @requests/update-book.json
+```powershell
+curl.exe -i -X PUT http://localhost:8080/api/books/1 -H "Content-Type: application/json" --data-binary "@requests/update-book.json"
 ```
 
 # Видалити книгу, 204 (404, якщо такої немає)
 
 Разом з книгою видаляються і її коментарі в MongoDB.
 
-```bash
-curl -i -X DELETE http://localhost:8080/api/books/2
+```powershell
+curl.exe -i -X DELETE http://localhost:8080/api/books/2
 ```
 
 # Коментарі (MongoDB)
 
 Додати, 201:
 
-```bash
-curl -i -X POST http://localhost:8080/api/books/1/comments \
-  -H "Content-Type: application/json" \
-  --data-binary @requests/new-comment.json
+```powershell
+curl.exe -i -X POST http://localhost:8080/api/books/1/comments -H "Content-Type: application/json" --data-binary "@requests/new-comment.json"
 ```
 
 ```json
-{"id":"6b0fc3db242b25155901ffd0","bookId":1,"author":"Олена","rating":5,"text":"Перечитую кожного року, найкраща збірка.","createdAt":"2026-12-02T07:08:11.955Z"}
+{"id":"6b0fc3db242b25155901ffd0","bookId":1,"author":"Олена","rating":5,"text":"Перечитую кожного року, найкраща збірка.","createdAt":"2026-12-02T07:08:11.955Z","replies":[]}
 ```
 
 Усі коментарі книги, нові зверху:
 
-```bash
-curl http://localhost:8080/api/books/1/comments
+```powershell
+curl.exe http://localhost:8080/api/books/1/comments
 ```
 
-Один коментар, змінити, видалити (замість `<id>` підставте id з відповіді вище):
+Один коментар, змінити, видалити. Спершу збережіть id з відповіді вище у змінну:
 
-```bash
-curl http://localhost:8080/api/books/1/comments/<id>
+```powershell
+$id = "6b0fc3db242b25155901ffd0"
 
-curl -i -X PUT http://localhost:8080/api/books/1/comments/<id> \
-  -H "Content-Type: application/json" \
-  --data-binary @requests/update-comment.json
+curl.exe http://localhost:8080/api/books/1/comments/$id
 
-curl -i -X DELETE http://localhost:8080/api/books/1/comments/<id>
+curl.exe -i -X PUT http://localhost:8080/api/books/1/comments/$id -H "Content-Type: application/json" --data-binary "@requests/update-comment.json"
+
+curl.exe -i -X DELETE http://localhost:8080/api/books/1/comments/$id
 ```
 
 Коментар до неіснуючої книги, 404:
 
-```bash
-curl -i -X POST http://localhost:8080/api/books/999/comments \
-  -H "Content-Type: application/json" \
-  --data-binary @requests/new-comment.json
+```powershell
+curl.exe -i -X POST http://localhost:8080/api/books/999/comments -H "Content-Type: application/json" --data-binary "@requests/new-comment.json"
 ```
 
 ```json
@@ -279,6 +277,39 @@ curl -i -X POST http://localhost:8080/api/books/999/comments \
 
 Оцінка поза 1..5 і порожні поля, 400:
 
+```powershell
+curl.exe -i -X POST http://localhost:8080/api/books/1/comments -H "Content-Type: application/json" --data-binary "@requests/invalid-comment.json"
+```
+
 ```json
 {"status":400,"error":"Bad Request","message":"Помилка валідації","details":["author: автор обов'язковий","rating: оцінка від 1 до 5","text: текст обов'язковий"]}
+```
+
+## Відповіді на коментар (вкладені документи, ПЗ 2.6)
+
+Відповідь не має своєї колекції: вона дописується в масив `replies` усередині документа коментаря, 201.
+Відповідь повертає весь коментар:
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/api/books/1/comments/$id/replies -H "Content-Type: application/json" --data-binary "@requests/new-reply.json"
+```
+
+```json
+{"id":"6b194b6d5ffa0c04bd584a18","bookId":1,"author":"Олена","rating":5,"text":"Перечитую кожного року, найкраща збірка.","createdAt":"2026-12-09T12:37:01.051Z","replies":[{"author":"Ігор","text":"Згоден, особливо «Заповіт».","createdAt":"2026-12-09T12:37:01.409073900Z"}]}
+```
+
+Коментарі книги, де відповідав певний автор (запит за вкладеним полем `replies.author`):
+
+```powershell
+curl.exe -G --data-urlencode "replyAuthor=Ігор" http://localhost:8080/api/books/1/comments
+```
+
+Відповідь на неіснуючий коментар, 404:
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/api/books/1/comments/000000000000000000000000/replies -H "Content-Type: application/json" --data-binary "@requests/new-reply.json"
+```
+
+```json
+{"status":404,"error":"Not Found","message":"Коментар з id=000000000000000000000000 не знайдено","details":[]}
 ```

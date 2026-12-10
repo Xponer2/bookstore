@@ -9,6 +9,7 @@
 | pz15 | ✅ |
 | pz23 | ✅ |
 | pz25 | ✅ |
+| pz26 | ✅ |
 
 
 
@@ -35,9 +36,10 @@ docker compose up -d      # PostgreSQL (порт 5433) і MongoDB (порт 2701
 | POST | `/api/books` | створити, 201 |
 | PUT | `/api/books/{id}` | оновити, 200 / 404 |
 | DELETE | `/api/books/{id}` | видалити разом з коментарями, 204 / 404 |
-| GET | `/api/books/{id}/comments` | коментарі книги, нові зверху |
+| GET | `/api/books/{id}/comments?replyAuthor=` | коментарі книги, нові зверху; `replyAuthor` залишає ті, де відповідав цей автор |
 | GET | `/api/books/{id}/comments/{commentId}` | один коментар |
 | POST | `/api/books/{id}/comments` | додати коментар, 201 |
+| POST | `/api/books/{id}/comments/{commentId}/replies` | додати відповідь у коментар, 201 / 404 |
 | PUT | `/api/books/{id}/comments/{commentId}` | змінити коментар |
 | DELETE | `/api/books/{id}/comments/{commentId}` | видалити коментар, 204 |
 
@@ -65,19 +67,27 @@ docker compose up -d      # PostgreSQL (порт 5433) і MongoDB (порт 2701
 - `BookServiceImplTest`: репозиторій, маппер і репозиторій коментарів підмінені `mock`. Пошук книги
   і 404, фільтр за жанром, сторінка, create без id, update бере id зі шляху і не зберігає неіснуючу,
   delete видаляє й коментарі, класика, статистика, пошук з порожнім запитом не йде в БД.
-- `CommentServiceImplTest`: коментар до неіснуючої книги не зберігається, update не змінює `createdAt`.
+- `CommentServiceImplTest`: коментар до неіснуючої книги не зберігається, update не змінює `createdAt`,
+  відповідь дописується в той самий коментар, відповідь на неіснуючий коментар не зберігається.
 - `BookMapperTest`: які поля потрапляють у картку, деталі і в `Book`.
 
 Веб-шар (`@WebMvcTest` + `MockMvc` + `jsonPath`, сервіс через `@MockBean`):
 
 - `BookControllerTest`: усі ендпоінти книг, коди 200/201/204/400/404 і тіло помилки.
-- `CommentControllerTest`: 201, 400 на оцінку поза 1..5, 404 для книги і для коментаря.
+- `CommentControllerTest`: 201, 400 на оцінку поза 1..5, 404 для книги і для коментаря, відповідь 201
+  і 400 на порожній текст, параметр `replyAuthor` веде на запит за вкладеним полем.
 
 Репозиторій (`@DataJpaTest` проти справжнього `postgres:16-alpine`, докладніше нижче в розділі ПЗ 2.5):
 
 - `BookRepositoryDataJpaTest`: збереження, фільтр за жанром, дві сторінки з 25 книг, сортування,
   видалення, VIEW, функція, пошук за словом (а не шматком слова), кілька слів звужують результат,
   ранжування, тригер оновлює пошуковий вектор.
+
+Mongo-шар (`@DataMongoTest` проти справжнього `mongo:7`, докладніше нижче в розділі ПЗ 2.6):
+
+- `CommentRepositoryDataMongoTest`: рядковий `_id`, коментарі однієї книги від нових до старих, коментар
+  не знаходиться через чужу книгу, оновлення документа, `deleteByBookId`, відповіді лежать у тому самому
+  документі, пошук за вкладеним полем `replies.author`.
 
 Інтеграційні (`@SpringBootTest`, увесь застосунок, Testcontainers: `postgres:16-alpine` і `mongo:7`):
 
@@ -86,7 +96,7 @@ docker compose up -d      # PostgreSQL (порт 5433) і MongoDB (порт 2701
   `search_vector`, GIN-індекс і тригер.
 - `BookApiIntegrationTest`: дві різні сторінки, сортування, фільтр, пошук через усі шари, CRUD через HTTP.
 - `CommentApiIntegrationTest`: CRUD коментарів, 404, 400, коментарі різних книг не змішуються,
-  видалення книги видаляє її коментарі з Mongo.
+  видалення книги видаляє її коментарі з Mongo, відповідь і пошук за її автором через HTTP.
 
 Інтеграційні тести перед кожним тестом очищають `books` (`TRUNCATE ... RESTART IDENTITY`) і колекцію
 `comments`, а потім самі створюють потрібні дані. Від стартових даних з міграцій тести не залежать.
@@ -251,7 +261,7 @@ Page<Book> findAll(Pageable pageable);
 
 Або те саме явно в JPQL: `SELECT b FROM Book b JOIN FETCH b.author`.
 
-## Коментарі в MongoDB (gz24)
+## Коментарі в MongoDB (gz24, ПЗ 2.6)
 
 Коментарі лежать у колекції `comments` (`@Document`, `MongoRepository`).
 
@@ -267,3 +277,39 @@ Page<Book> findAll(Pageable pageable);
 - перед будь-якою дією з коментарем `CommentServiceImpl` перевіряє, що книга є в Postgres, інакше 404;
 - коментар шукається за парою `id` + `bookId`, тому через чужу книгу його не прочитати;
 - `BookServiceImpl.delete` після видалення книги видаляє і всі її коментарі (`deleteByBookId`).
+
+### Що де лежить
+
+- MongoDB у Docker: `docker-compose.yml`, сервіс `mongo` (`mongo:7`, порт 27018). Залежність
+  `spring-boot-starter-data-mongodb` у `pom.xml`, адреса в `application.yaml` (`spring.data.mongodb.uri`).
+- Документ: `domain/Comment.java`, `@Document("comments")`, `@Id String id` (це `_id` документа), `bookId`
+  як звичайне поле-зв'язок, не зовнішній ключ.
+- Репозиторій: `repository/mongo/CommentRepository.java`, `MongoRepository<Comment, String>` дає CRUD, а
+  похідні методи будують запит з назви: `findByBookIdOrderByCreatedAtDescIdDesc`, `findByIdAndBookId`,
+  `deleteByBookId`, `findByBookIdAndRepliesAuthorOrderByCreatedAtDescIdDesc`.
+- Сервіс і контролер: `CommentServiceImpl`, `CommentController` (`/api/books/{bookId}/comments`). Назовні
+  йдуть `CommentDto` і `ReplyDto`, вхідні дані перевіряє `@Valid`.
+
+### Вкладені документи
+
+Відповіді на коментар (`domain/Reply.java`) не мають своєї колекції: вони лежать масивом `replies`
+усередині документа коментаря. Коментар з усіма відповідями читається одним запитом, без окремої таблиці
+і без JOIN. У Postgres для цього довелося б заводити таблицю `replies` із зовнішнім ключем і міграцію.
+
+Запит за вкладеним полем: похідний метод `findByBookIdAndRepliesAuthor...` Spring Data перетворює на
+`{ bookId: 1, "replies.author": "Ігор" }`. Mongo сам заходить у масив і знаходить коментар, якщо автор є
+хоча б в одній відповіді. Через HTTP: `GET /api/books/1/comments?replyAuthor=Ігор`.
+
+Старі коментарі, збережені до появи `replies`, не потребують міграції: поля в документі немає, і
+`Comment` отримує порожній список.
+
+### Тести Mongo-шару
+
+- `CommentRepositoryDataMongoTest`: `@DataMongoTest` піднімає тільки Mongo-частину (MongoTemplate,
+  Mongo-репозиторії), без Postgres, сервісів і контролерів. Контейнер `MongoDBContainer("mongo:7")` з
+  `@Container @ServiceConnection`: Spring Boot сам підставляє адресу контейнера.
+- `CommentApiIntegrationTest`: увесь застосунок з обома контейнерами (`TestcontainersConfiguration`),
+  перевіряє 404 для неіснуючої книги, тобто узгодженість двох сховищ.
+- Обидва тести автономні: `@BeforeEach` чистить колекцію (а інтеграційний ще й таблицю `books`), кожен тест
+  сам створює свої документи. Порядок методів випадковий (`@TestMethodOrder(MethodOrderer.Random.class)`),
+  тож залежність тестів один від одного одразу б проявилась.

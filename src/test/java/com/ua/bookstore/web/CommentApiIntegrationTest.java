@@ -6,7 +6,9 @@ import com.ua.bookstore.domain.Book;
 import com.ua.bookstore.repository.BookRepository;
 import com.ua.bookstore.repository.mongo.CommentRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@TestMethodOrder(MethodOrderer.Random.class)
 class CommentApiIntegrationTest {
 
     @Autowired
@@ -135,6 +138,27 @@ class CommentApiIntegrationTest {
 
         mockMvc.perform(get("/api/books/" + second + "/comments/" + commentId))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void replies_storedInsideComment_andFoundByReplyAuthor() throws Exception {
+        long bookId = givenBook("Кобзар");
+        String withReply = addComment(bookId, "Олена", 5, "Класика");
+        addComment(bookId, "Ігор", 4, "Варто прочитати");
+
+        mockMvc.perform(post("/api/books/" + bookId + "/comments/" + withReply + "/replies")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"author\":\"Марта\",\"text\":\"Згодна\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.replies.length()").value(1))
+                .andExpect(jsonPath("$.replies[0].author").value("Марта"));
+
+        mockMvc.perform(get("/api/books/" + bookId + "/comments").param("replyAuthor", "Марта"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(withReply));
+
+        assertThat(comments.count()).isEqualTo(2);
     }
 
     @Test
