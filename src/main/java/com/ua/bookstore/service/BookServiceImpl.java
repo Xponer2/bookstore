@@ -13,10 +13,12 @@ import com.ua.bookstore.web.dto.PageDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class BookServiceImpl implements BookService {
 
     private final BookRepository repository;
@@ -52,6 +54,7 @@ public class BookServiceImpl implements BookService {
     }
 
     @Override
+    @Transactional
     public BookDetailDto create(BookRequest request) {
         Book book = mapper.toDomain(request);
         book.setId(null);
@@ -59,6 +62,7 @@ public class BookServiceImpl implements BookService {
     }
 
     @Override
+    @Transactional
     public BookDetailDto update(Long id, BookRequest request) {
         repository.findById(id)
                 .orElseThrow(() -> new BookNotFoundException(id));
@@ -67,7 +71,12 @@ public class BookServiceImpl implements BookService {
         return mapper.toDetail(repository.save(book));
     }
 
+    /**
+     * Книга в Postgres і її коментарі в Mongo. Якщо видалення коментарів упаде, транзакція Postgres
+     * відкотиться і книга залишиться. Сам Mongo ця транзакція не охоплює.
+     */
     @Override
+    @Transactional
     public void delete(Long id) {
         if (!repository.deleteById(id)) {
             throw new BookNotFoundException(id);
